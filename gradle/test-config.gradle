@@ -18,6 +18,23 @@
  */
 
 import org.grails.gradle.plugin.core.GrailsExtension
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.Internal
+import org.gradle.process.CommandLineArgumentProvider
+
+abstract class GebReportDirProvider implements CommandLineArgumentProvider {
+    @Internal
+    abstract DirectoryProperty getReportsDir()
+
+    @Override
+    Iterable<String> asArguments() {
+        def absPath = reportsDir.get().asFile.absolutePath
+        return [
+            "-Dgeb.build.reportsDir=${absPath}".toString(),
+            "-Dgrails.geb.reporting.directory=${absPath}".toString()
+        ]
+    }
+}
 
 dependencies {
     // In Gradle 9, this needs to be declared
@@ -43,8 +60,9 @@ tasks.named('integrationTest', Test) {
         !project.hasProperty('skipTests')
     }
 
-    systemProperty('geb.build.reportsDir', reporting.file("$projectDir/build/geb-reports"))
-    systemProperty('grails.geb.reporting.directory', reporting.file("$projectDir/build/geb-reports").canonicalFile.absolutePath)
+    def gebReportProvider = objects.newInstance(GebReportDirProvider)
+    gebReportProvider.reportsDir.set(layout.projectDirectory.dir('build/geb-reports'))
+    jvmArgumentProviders.add(gebReportProvider)
     // systemProperty('grails.geb.recording.mode', 'RECORD_ALL')
     systemProperty('TESTCONFIG', System.getProperty('TESTCONFIG'))
 
