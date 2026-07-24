@@ -75,11 +75,14 @@ dependencies {
 tasks.register('copyGspIntoTemplates', Copy) {
     from(layout.projectDirectory.dir('grails-app/views'))
     into(layout.projectDirectory.dir('src/main/templates/views'))
-    dependsOn('copyTemplates')
 }
 
 tasks.register('removeGspFromTemplates', Delete) {
     delete(layout.projectDirectory.dir('src/main/templates/views'))
+}
+
+tasks.matching { it.name == 'copyTemplates' }.configureEach {
+    dependsOn('copyGspIntoTemplates')
 }
 
 tasks.named('processResources') {
